@@ -1365,3 +1365,24 @@ N=26 只收成功校正樣本，有選擇偏差，不能當整體準確率。
 **PDF**：32 頁（英文較長，屬預期）、8 張圖、54,275 字元。
 以 A4 內容寬度實際渲染量測 25 個表格與 3 個程式碼區塊皆無水平溢出；
 為此把兩行過長的英文註解由 91／101 字元縮到 67／70。
+
+## 2026-12-15 21:40 — 英文版用詞潤飾（依 shing 讀後感）
+
+**摘要**：shing 讀完 §5.4 / §6.4 後提出一組英文用詞建議（未動檔案），
+10 處全部採納，重出 PDF。主要是把中文直譯的搭配改成英文慣用語。
+
+- §5.4 Case D：`not an unremovable stain` → `not a whitespace character that survived the cleaner`；
+  `makes one think` → `makes it tempting to say`；`conjure it up` → `bring it back`
+- §5.4 Case B：長主語被動句拆兩句改主動
+- §5.4 Case C：標題與分類表的 `destroyed` → `garbled`（OCR 領域慣用）
+- §5.4 Case A：`found by` → `caught by`
+- §5.4 Case C：`threshold stops candidates` → `rejects candidates`
+- §6.4 第 2 點語序調整；`force a confidence reduction` → `lower the confidence explicitly`
+- §6.4 末段拿掉自造詞 `unremovable whitespace`
+
+**一處偏離建議**：Case B 的 `Chinese re-check` 改為 `Chinese-character model`，
+以與 §2.3 階段表及中文版用語一致。
+
+**重驗**：32 頁、8 圖、54,146 字元；關鍵字串全命中、舊字串全消失；
+表格 175 列與中文版只差 2 列（在地化）；標題 57／57、圖 8／8、$$ 逐字相同；
+A4 寬度量測 3 個程式碼區塊與 25 個表格無溢出。
