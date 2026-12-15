@@ -473,7 +473,7 @@ This combination of "low generator precision but effective gap-filling" explains
 ![Failure case A](report_figs/fail_RDA2388.png)
 *Figure 5: `RDA2388`. Localisation, extraction and rectification are all correct; the error occurs in character recognition.*
 
-**Diagnosis**: neither localisation nor preprocessing is at fault; the error comes purely from OCR. What is noteworthy is that **the confidence is as high as 0.95**, meaning the system is very "sure" of this wrong answer. This is the most dangerous kind of error: it is not stopped by a confidence threshold, and can only be found by the post-processing character rules or by human review.
+**Diagnosis**: neither localisation nor preprocessing is at fault; the error comes purely from OCR. What is noteworthy is that **the confidence is as high as 0.95**, meaning the system is very "sure" of this wrong answer. This is the most dangerous kind of error: it is not stopped by a confidence threshold, and can only be caught by the post-processing character rules or by human review.
 
 `8` and `6` are indeed highly similar at low resolution with slightly blurred strokes (see the binarised result in Figure 5).
 
@@ -485,11 +485,11 @@ This combination of "low generator precision but effective gap-filling" explains
 ![Failure case B](report_figs/fail_FV4026.png)
 *Figure 6: `FV4026`. The scene contains both mainland-Hong Kong plates, and the pipeline's Chinese branch mistakenly outputs in cross-border plate format.*
 
-**Diagnosis**: this image contains both a vehicle with a mainland–Hong Kong plate (blue-background `粤Z···港`) and a vehicle with a local Hong Kong plate (`FV 4026`). The top candidate box in the pipeline lands on the **cross-border plate**, and the `_is_dark_plate` test together with the conditions for enabling the Chinese character model are triggered in this situation, producing "粤Z4026港" — the digits in fact **correctly read 4026**, but attached to the wrong format.
+**Diagnosis**: this image contains both a vehicle with a mainland–Hong Kong plate (blue-background `粤Z···港`) and a vehicle with a local Hong Kong plate (`FV 4026`). The top-ranked candidate lands on the **cross-border plate**. The `_is_dark_plate` test passes and the conditions for enabling the Chinese-character model are met, so the pipeline outputs `粤Z4026港` — the digits 4026 are in fact **read correctly**, they are just attached to the wrong plate format.
 
 This is a **semantic-level failure**, not a pixel-level one: the system found a plate that genuinely exists, it simply chose the wrong target. Multi-plate scenes like this occur more than once in the dataset and deserve future handling.
 
-#### Case C: Output completely destroyed (`960GKF` → `TE4208`)
+#### Case C: Output completely garbled (`960GKF` → `TE4208`)
 
 - **Output**: `TE4208`, confidence 0.60, path `detect`
 - **GT**: `960GKF`
@@ -499,7 +499,7 @@ This is a **semantic-level failure**, not a pixel-level one: the system found a 
 
 **Diagnosis**: this is an example of **localisation failing without being stopped by the threshold**. The top-1 box does not cover the plate, but because its shape and contrast features are still acceptable it passes the LLR threshold, and OCR then forces the texture in that region into a string like `TE4208` that "looks legal".
 
-In other words, **the LLR threshold stops candidates that are "obviously not a plate", but not candidates that "look like a plate but are not"** — for example slogans on the body, stickers, or other vehicles' plates.
+In other words, **the LLR threshold rejects candidates that are "obviously not a plate", but not candidates that "look like a plate but are not"** — for example slogans on the body, stickers, or other vehicles' plates.
 
 #### Case D: Missing leading character (`NZ8208` → `2 8208`)
 
@@ -509,13 +509,13 @@ In other words, **the LLR threshold stops candidates that are "obviously not a p
 ![Failure case D](report_figs/fail_NZ8208.png)
 *Figure 8: `NZ8208`. The leading `N` is lost entirely during segmentation; the remaining characters are relatively correct.*
 
-**Diagnosis**: this is a **missing character**, not format residue. The space in the middle of the string easily makes one think "just clean it up", but measurement says otherwise:
+**Diagnosis**: this is a **missing character**, not format residue. The space in the middle of the string makes it tempting to say "just clean it up", but the measurements show otherwise:
 
 - `postprocess('2 8208')` returns `('28208', False)` — **the space was removed long ago**; `_norm_post()` strips all non-alphanumeric characters.
-- But it is simultaneously judged `valid=False` (`28208` has no letter prefix and does not match the Hong Kong plate format), and when both paths are invalid `read_plate()` **keeps the original output** (`text = fixed if ok else raw`). So the space is a by-product of "the cleaned string being discarded", not an unremovable stain.
+- But it is simultaneously judged `valid=False` (`28208` has no letter prefix and does not match the Hong Kong plate format), and when both paths are invalid `read_plate()` **keeps the original output** (`text = fixed if ok else raw`). So the space is a by-product of the cleaned string being discarded — not a whitespace character that survived the cleaner.
 - Even if the cleaned `28208` were forcibly kept, it would still be wrong; the character that is missing is `N`, not a space.
 
-This class therefore cannot be rescued by post-processing: the character is no longer in the string, and no format rule can conjure it up. Fixing it means going back to **upstream segmentation and cropping**: this case relies on `detect+fallback`, meaning neither path managed to take a boundary wide enough at the correct position, and the leading character was treated as plate frame or cropped off at the edge. It belongs to "length mismatch: 1 short" in the statistics table below, not to "same length".
+This class therefore cannot be rescued by post-processing: the character is no longer in the string, and no format rule can bring it back. Fixing it means going back to **upstream segmentation and cropping**: this case relies on `detect+fallback`, meaning neither path managed to take a boundary wide enough at the correct position, and the leading character was treated as plate frame or cropped off at the edge. It belongs to "length mismatch: 1 short" in the statistics table below, not to "same length".
 
 **Statistical error classification** (21 wrong outputs after the change, classified automatically by string length and number of differing characters):
 
@@ -523,7 +523,7 @@ This class therefore cannot be rescued by post-processing: the character is no l
 |---|---|---|
 | Same length, only 1 character different | 2 | `RDA2388→RDA2386` (`8→6`), `VC3874→VC3074` (`8→0`) |
 | Same length, 2–3 characters different | 3 | `VC6296→UG6296`, `XV7243→JX7243`, `BULLB→BU118` |
-| Same length, almost entirely destroyed | 1 | `960GKF→TE4208` (all 6 characters wrong, see Case C) |
+| Same length, almost entirely garbled | 1 | `960GKF→TE4208` (all 6 characters wrong, see Case C) |
 | Length mismatch: 1 short | 7 | `YE2881→YE288`, `NZ8208→28208` (Case D), `LT963→NL63` |
 | Length mismatch: 2 or more short | 6 | `ND7301→I` (5 short), `RC6826→32`, `NB7900→CQOO` |
 | Length mismatch: 1 extra | 2 | `DM6368→DMA6368`, `FV4026→粤Z4026港` (Case B) |
@@ -577,11 +577,11 @@ But we must also acknowledge the cost: **the ceiling of the classical approach i
 1. **Improve character recognition**: this is the only real bottleneck. The oracle upper bound is only 54.5%, while localisation already supplies 62.6% of usable input. Concrete directions:
    (a) add a character-width consistency check during segmentation to reduce truncation and extra characters — this is the highest-return item, because 15 of the 21 errors are length mismatches (§5.4);
    (b) build post-processing rules or a second-pass recheck for the same-length confusions actually observed: `8/6`, `8/0`, `L/1`, `B/8`, `V/U`, `C/G` (`8` read as `6` or `0` occurs 2 times, `L→1` occurs 2 times, the rest once each).
-2. **Fix the fallback branches**: all paths containing fallback total 8 images with only 1 correct (12.5%), and `selfsplit+fallback` in particular is wrong on all 5. Fallback still gives an answer when there is no better evidence; it should instead force a confidence reduction when triggered, or abandon the output entirely.
+2. **Fix the fallback branches**: all fallback paths together cover 8 images, with only 1 correct (12.5%), and `selfsplit+fallback` in particular is wrong on all 5. Fallback still gives an answer when there is no better evidence; it should instead lower the confidence explicitly when it fires, or abandon the output entirely.
 3. **Multi-plate target selection**: the current approach takes the highest-scoring candidate and does not consider multiple valid plates in the same scene.
 4. **Expand the dataset**: 99 images are insufficient to support conclusions with narrow confidence intervals.
 
-   **One direction evaluated but not adopted**: an earlier design considered "force-strip whitespace in post-processing and check the length". Case D in §5.4 has already refuted this path by measurement: `_norm_post()` strips all non-alphanumeric characters anyway (`'2 8208' → '28208'`), so there is no such thing as "unremovable whitespace"; and a length check on the cleaned string can only tell that the string does not match the format, it cannot restore a missing character. This item is therefore no longer listed as future work, and the focus returns to upstream segmentation and cropping.
+   **One direction evaluated but not adopted**: an earlier design considered "force-strip whitespace in post-processing and check the length". Case D in §5.4 has already ruled this out by measurement: `_norm_post()` strips every non-alphanumeric character anyway (`'2 8208' → '28208'`), so whitespace is never the issue; and a length check on the cleaned string can only tell you that it does not match the format — it cannot bring back a missing character. This item is therefore no longer listed as future work, and the focus returns to upstream segmentation and cropping.
 
 ---
 
