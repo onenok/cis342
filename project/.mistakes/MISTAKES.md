@@ -233,3 +233,22 @@
   - 修正後：`| 基準（僅顏色遮罩） | 62.6%（62/99） |`，另列聯集上限 67/99
 - **預防措施**：① 每個要寫進報告的數字，寫的當下就從 pickle 印一次，不要憑上一輪的記憶；② 引用舊量測時，先確認該量測的常數與現行版本相同；③ 分項數字相加必須等於總數，若湊不出來就是分項假設錯了，要重查而不是改措辭；④ 同一份文件裡「分母不同的百分比」一律標明分母。
 - **經驗教訓**：報告最容易出錯的不是算錯，而是**多個各自正確的數字被放進同一個比較**。只要兩個百分比的分母定義不同，相減就是無意義的；這種錯誤在文件裡讀起來完全通順，只有拿原始資料重算才會抓到。
+
+### 錯誤：用 text node Range 量測程式碼行寬，得到「無溢出」的假結論
+
+- **時間**：2026-12-16 16:05
+- **來源專檔**：cis342
+- **分類**：`工具誤用` / `過度簡化`
+- **任務描述**：`REPORT_zh.md` / `REPORT_en.md` 交付前檢查，確認 code block 的長行在 A4 寬度下不被裁掉
+- **錯誤描述**：用 `document.createRange()` 逐個 `textNode` 量行寬，回報「3 個程式碼區塊無水平溢出」，但實際 `pre.scrollWidth` 是 676 px 而 `clientWidth` 只有 556 px（英文版 Appendix A 有 3 行、中文版 1 行超出，PDF 會裁字）。前一次回報的 `maxLineW` 450/470 其實只量到片段。
+- **根本原因**：Pandoc 的語法高亮把每行拆成多個 `<span id="cb2-N">` 與內層 span，一個 text node 只是一段片段；Range 量的是該片段的寬度，不是整行的寬度。單看「最大節點寬度」永遠比實際行窄。
+- **修正方式**：
+  - 改用 `pre.scrollWidth > pre.clientWidth`（真溢出判準），
+  - 或逐行 `<span id="cbN-M">` 的 `getBoundingClientRect().width`（一行一個 span）。
+  - 修正前：`（Range 逐 text node 量）maxLineW 450 → 無溢出`
+  - 修正後：`scrollWidth 676 > clientWidth 556 → 溢出 3 行`；縮短/換行後 `556 == 556`
+- **預防措施**：
+  1. 判斷元素內容溢出，一律用 `element.scrollWidth > element.clientWidth`（或 `scrollHeight/clientHeight`），不要自己逐 text node 加總。
+  2. 若元素有 `white-space: pre` 與 `overflow: visible`（腳本產生的 `.sourceCode` 會蓋掉 `pre{overflow-x:auto}`），滾動條不會出現，溢出只反映在 `scrollWidth`。
+  3. 量測完要再用 `pdf.text` 抽字串核對「長行的行尾字」是否還在，確認不是被頁面裁掉。
+- **經驗教訓**：量測方法錯的時候，會得到一個「通過」的結果而完全不自覺——比沒有檢查更危險。凡是自己寫的檢查，先用一個已知會失敗的樣本確認它真的會報錯。
