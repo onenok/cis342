@@ -5,7 +5,7 @@
 | **Course** | CIS342 Computer Vision |
 | **Topic** | Course Project — License Plate Recognition |
 | **Group** | Group 6 |
-| **Members** | Ho Nok Hei, Shing |
+| **Members** | Ho Nok Hei, Li Chi Shing |
 | **Date** | December 2026 |
 
 
@@ -599,9 +599,10 @@ The core contribution of this report is not the numbers themselves but **determi
 
 ```bash
 # Environment
+# requirements.txt: numpy, opencv-python-headless, pandas, easyocr, torch
 python -m venv .venv
 .venv\Scripts\activate
-pip install -r requirements.txt        # opencv-python, numpy, pandas, easyocr, gradio
+pip install -r requirements.txt
 
 # Full pipeline (development version)
 jupyter notebook notebooks/lpr_dev.ipynb
@@ -610,21 +611,21 @@ jupyter notebook notebooks/lpr_dev.ipynb
 python debug/_loc_3way.py
 
 # End-to-end: before / after / oracle
-python debug/_e2e_before.py            # colour candidates + min-max, threshold 0.60
-python debug/_e2e_fresh.py             # current settings
-python debug/_e2e_oracle_fresh.py      # feed the GT plate box directly
+python debug/_e2e_before.py    # colour candidates + min-max, threshold 0.60
+python debug/_e2e_fresh.py    # current settings
+python debug/_e2e_oracle_fresh.py    # feed the GT plate box directly
 
 # Cross-validation (candidate-set level, 5 folds × 20 repetitions)
 python debug/loc_cv.py
 
 # Ablation experiments
-python debug/loc_dark_sweep.py         # dark character row, 16 parameter sets
-python debug/loc_ab_dark.py            # net A/B effect of adding the dark generator
-python debug/loc_iter2_gates.py        # physical hard gates (failed case)
-python debug/loc_iter3_calib.py        # statistically calibrated scoring
+python debug/loc_dark_sweep.py    # dark character row, 16 parameter sets
+python debug/loc_ab_dark.py    # net A/B effect of adding the dark generator
+python debug/loc_iter2_gates.py    # physical hard gates (failed case)
+python debug/loc_iter3_calib.py    # statistically calibrated scoring
 
 # Case figures
-python debug/_make_case_figs.py        # outputs to report_figs/
+python debug/_make_case_figs.py    # outputs to report_figs/
 ```
 
 ## Appendix B: Key Constants
@@ -661,10 +662,10 @@ The complete AI usage disclosure table for this project is at the beginning of t
 |---|---|---|
 | Design and code for the localisation improvements (LLR scorer, dark character row generator) | Proposed several candidate routes under the "no trainable weights" constraint, and produced the scorer and generator code | Tested all 18 routes one by one; the 11 refuted ones remain in §4.4; the final figures come from local reruns |
 | Measurement scripts (`debug/_e2e_*.py`, `_loc_3way.py`, `_make_case_figs.py`) | Produced the end-to-end, oracle and A/B measurements plus the case-figure generator | Rerunning the same setting twice gives identical results (determinism test); the three sets of figures reconcile with one another |
-| The Chinese draft of this report and the number checking | Wrote the full text from the measured results, and volunteered data unfavourable to us | Every table figure was re-checked against script output; this round additionally corrected 12 inconsistent figures or wordings (see points 2 and 4 below) |
+| The Chinese draft of this report, its English translation, and the number checking | Wrote the full text from the measured results, translated it into English without changing any figure, and volunteered data unfavourable to us | Every table figure was re-checked against script output; this round additionally corrected 12 inconsistent figures or wordings (see points 2 and 4 below); the English version was compared against the Chinese one row by row (175 table rows, same numbers) |
 | References and terminology | Explained the principles and applicability conditions of each method | Kept only statements that this project's measurements can support; deleted anything unverifiable |
 
-Three points must be stated plainly, because they affect how the report's credibility should be read:
+Four points must be stated plainly, because they affect how the report's credibility should be read:
 
 1. **Every figure in this report is the result of an actual local execution**, not an estimate and not data quoted from others. The hardware is CPU (no GPU); end-to-end takes about 0.92–1.3 s per image.
 2. **At one stage we used stale cached data.** The pickle cited in the first draft was the output of an older version of the code, differing from the current code by 47 images. On discovering this we **re-measured the entire batch** and discarded all the old figures. This is also why §4.3's "oracle upper bound 54.5%" differs from the "62.6%" of an earlier version. We chose to write this into the report rather than keep only the corrected results.

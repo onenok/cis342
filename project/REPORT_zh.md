@@ -5,7 +5,7 @@
 | **課程** | CIS342 Computer Vision |
 | **題目** | Course Project — License Plate Recognition |
 | **組別** | Group 6 |
-| **成員** | Ho Nok Hei、Shing |
+| **成員** | Ho Nok Hei、Li Chi Shing |
 | **日期** | 2026 年 12 月 |
 
 
@@ -766,9 +766,10 @@ oracle 定位實驗證明管線上限定為 54.5%，而定位能力已達 62.6%�
 
 ```bash
 # 環境
+# requirements.txt 鎖定 numpy、opencv-python-headless、pandas、easyocr、torch
 python -m venv .venv
 .venv\Scripts\activate
-pip install -r requirements.txt        # opencv-python, numpy, pandas, easyocr, gradio
+pip install -r requirements.txt
 
 # 完整管線（開發版）
 jupyter notebook notebooks/lpr_dev.ipynb
@@ -832,10 +833,10 @@ LOC_ACCEPT_SCORE = 0.50      # 等價於 LLR >= 2.0
 |---|---|---|
 | 定位改進的設計與程式碼（LLR 評分器、深色字元列產生器） | 依「不得使用需訓練權重」的約束提出多條候選路線，產出評分器與產生器程式碼 | 18 條路線逐條實測，11 條被否證並留在 §4.4；最終數字由本機重跑取得 |
 | 量測腳本（`debug/_e2e_*.py`、`_loc_3way.py`、`_make_case_figs.py`） | 產出端到端、oracle、A/B 三組量測與案例圖產生器 | 同一設定重跑兩次結果完全一致（確定性測試）；三組數字互相對帳一致 |
-| 本報告的中文草稿與數字核對 | 依實測結果撰寫全文，並主動標出對自己不利的數據 | 每一個表格數字都以腳本輸出重新核對，本輪另行修正 12 處數字或措辭不一致（見下方第 2、4 點） |
+| 本報告的中文草稿、英文版翻譯與數字核對 | 依實測結果撰寫全文，並主動標出對自己不利的數據 | 每一個表格數字都以腳本輸出重新核對，本輪另行修正 12 處數字或措辭不一致（見下方第 2、4 點）；英文版另與中文版逐列比對（175 列，數字相同） |
 | 參考文獻與名詞解釋 | 說明各方法的原理與適用條件 | 只保留能以本專案實測支撐的敘述；無法驗證的一律刪除 |
 
-三點必須明講，因為它們影響報告可信度的判讀方式：
+四點必須明講，因為它們影響報告可信度的判讀方式：
 
 1. **本報告所有數字均為本機實際執行結果**，非估計值、非引用他人數據。
    硬體為 CPU（無 GPU），端到端約 0.92–1.3 秒／張。
